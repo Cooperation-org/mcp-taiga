@@ -12,6 +12,9 @@ def load_config():
     config = {
         'TAIGA_URL': 'https://taiga.linkedtrust.us',
         'TAIGA_TOKEN': None,
+        # Long-lived Taiga application token (external_apps_applicationtoken).
+        # When set, no login, no expiry: sent as "Authorization: Application <token>".
+        'TAIGA_APP_TOKEN': None,
         'TAIGA_REFRESH': None,
         'TAIGA_USERNAME': None,
         'TAIGA_PASSWORD': None,
@@ -21,7 +24,7 @@ def load_config():
     }
 
     # Read conf file
-    conf_path = Path.home() / '.mcp-taiga.conf'
+    conf_path = Path(os.environ.get('MCP_TAIGA_CONF') or Path.home() / '.mcp-taiga.conf')
     if conf_path.exists():
         for line in conf_path.read_text().splitlines():
             line = line.strip()
@@ -194,13 +197,15 @@ def resolve_token(config):
 def get_api():
     """Return authenticated TaigaAPI instance."""
     config = load_config()
-    token = resolve_token(config)
-    config['TAIGA_TOKEN'] = token
+    if config.get('TAIGA_APP_TOKEN'):
+        token, token_type = config['TAIGA_APP_TOKEN'], 'Application'
+    else:
+        token, token_type = resolve_token(config), 'Bearer'
     api = TaigaAPI(host=config['TAIGA_URL'])
-    api.token = config['TAIGA_TOKEN']
-    api.token_type = 'Bearer'
+    api.token = token
+    api.token_type = token_type
     api.raw_request = RequestMaker(
-        '/api/v1', config['TAIGA_URL'], config['TAIGA_TOKEN'], 'Bearer',
+        '/api/v1', config['TAIGA_URL'], token, token_type,
         api.tls_verify, proxies=api.proxies,
     )
     api._init_resources()
@@ -240,7 +245,7 @@ def get_project_users(api, project):
     while True:
         resp = requests.get(
             f'{api.host}/api/v1/users?project={project.id}&page={page}',
-            headers={'Authorization': f'Bearer {api.token}'},
+            headers={'Authorization': f'{api.token_type} {api.token}'},
         )
         if not resp.ok:
             break
@@ -264,7 +269,7 @@ def get_memberships(api, project):
     import requests
     resp = requests.get(
         f'{api.host}/api/v1/memberships?project={project.id}',
-        headers={'Authorization': f'Bearer {api.token}'},
+        headers={'Authorization': f'{api.token_type} {api.token}'},
     )
     resp.raise_for_status()
     memberships = resp.json()
@@ -294,7 +299,7 @@ def get_all_users(api):
     while True:
         resp = requests.get(
             f'{api.host}/api/v1/users?page={page}',
-            headers={'Authorization': f'Bearer {api.token}'},
+            headers={'Authorization': f'{api.token_type} {api.token}'},
         )
         if not resp.ok:
             break
@@ -313,7 +318,7 @@ def get_roles(api, project):
     import requests
     resp = requests.get(
         f'{api.host}/api/v1/roles?project={project.id}',
-        headers={'Authorization': f'Bearer {api.token}'},
+        headers={'Authorization': f'{api.token_type} {api.token}'},
     )
     resp.raise_for_status()
     return resp.json()
@@ -385,7 +390,7 @@ def add_membership(api, project, role_id, username, is_admin=False):
     return requests.post(
         f'{api.host}/api/v1/memberships',
         headers={
-            'Authorization': f'Bearer {api.token}',
+            'Authorization': f'{api.token_type} {api.token}',
             'Content-Type': 'application/json',
         },
         json={'project': project.id, 'role': role_id,
@@ -401,7 +406,7 @@ def set_membership(api, membership_id, **fields):
     return requests.patch(
         f'{api.host}/api/v1/memberships/{membership_id}',
         headers={
-            'Authorization': f'Bearer {api.token}',
+            'Authorization': f'{api.token_type} {api.token}',
             'Content-Type': 'application/json',
         },
         json=fields,
@@ -458,7 +463,7 @@ def get_status_id(project, status_name):
     api = get_api()
     resp = requests.get(
         f'{api.host}/api/v1/userstory-statuses?project={project.id}',
-        headers={'Authorization': f'Bearer {api.token}'},
+        headers={'Authorization': f'{api.token_type} {api.token}'},
     )
     resp.raise_for_status()
     statuses = resp.json()

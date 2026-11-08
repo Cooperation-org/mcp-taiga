@@ -35,7 +35,7 @@ def _get_task_status_id(api, project, status_name):
     import requests
     resp = requests.get(
         f'{api.host}/api/v1/task-statuses?project={project.id}',
-        headers={'Authorization': f'Bearer {api.token}'},
+        headers={'Authorization': f'{api.token_type} {api.token}'},
     )
     resp.raise_for_status()
     statuses = resp.json()
@@ -111,7 +111,7 @@ def task_show(ref, project):
     import requests
     resp = requests.get(
         f'{api.host}/api/v1/tasks/by_ref?ref={ref}&project={proj.id}',
-        headers={'Authorization': f'Bearer {api.token}'},
+        headers={'Authorization': f'{api.token_type} {api.token}'},
     )
     resp.raise_for_status()
     data = resp.json()
@@ -151,7 +151,7 @@ def task_assign(ref, username, project):
     # Get task by ref
     resp = requests.get(
         f'{api.host}/api/v1/tasks/by_ref?ref={ref}&project={proj.id}',
-        headers={'Authorization': f'Bearer {api.token}'},
+        headers={'Authorization': f'{api.token_type} {api.token}'},
     )
     resp.raise_for_status()
     data = resp.json()
@@ -161,7 +161,7 @@ def task_assign(ref, username, project):
     # Update task
     resp = requests.patch(
         f'{api.host}/api/v1/tasks/{data["id"]}',
-        headers={'Authorization': f'Bearer {api.token}', 'Content-Type': 'application/json'},
+        headers={'Authorization': f'{api.token_type} {api.token}', 'Content-Type': 'application/json'},
         json={'assigned_to': user_id, 'version': data['version']},
     )
     resp.raise_for_status()
@@ -206,7 +206,7 @@ def task_create(subject, project, story, assign, status, description, team, cash
 
     resp = requests.post(
         f'{api.host}/api/v1/tasks',
-        headers={'Authorization': f'Bearer {api.token}', 'Content-Type': 'application/json'},
+        headers={'Authorization': f'{api.token_type} {api.token}', 'Content-Type': 'application/json'},
         json=payload,
     )
     resp.raise_for_status()

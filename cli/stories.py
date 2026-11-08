@@ -17,7 +17,7 @@ def users_cmd(use_json):
     while True:
         resp = requests.get(
             f'{api.host}/api/v1/users?page={page}',
-            headers={'Authorization': f'Bearer {api.token}'},
+            headers={'Authorization': f'{api.token_type} {api.token}'},
         )
         if not resp.ok:
             break
@@ -78,7 +78,7 @@ def statuses_cmd(project, use_json):
     import requests
     resp = requests.get(
         f'{api.host}/api/v1/userstory-statuses?project={proj.id}',
-        headers={'Authorization': f'Bearer {api.token}'},
+        headers={'Authorization': f'{api.token_type} {api.token}'},
     )
     resp.raise_for_status()
     statuses = resp.json()
@@ -181,7 +181,7 @@ def onboard_cmd(project, all_projects, role, dry_run, use_json):
     import requests
     all_projs = requests.get(
         f'{api.host}/api/v1/projects?member={_me_id(api)}&page_size=200',
-        headers={'Authorization': f'Bearer {api.token}'}).json()
+        headers={'Authorization': f'{api.token_type} {api.token}'}).json()
     if all_projects:
         targets = [p for p in all_projs if not p.get('blocked_code')]
         blocked = [p for p in all_projs if p.get('blocked_code')]
@@ -235,7 +235,7 @@ def _me_id(api):
     """Return the authenticated user's Taiga id."""
     import requests
     return requests.get(f'{api.host}/api/v1/users/me',
-                        headers={'Authorization': f'Bearer {api.token}'}).json()['id']
+                        headers={'Authorization': f'{api.token_type} {api.token}'}).json()['id']
 
 
 def _tag_names(tags):

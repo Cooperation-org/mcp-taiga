@@ -101,3 +101,11 @@ TAG_CASH=usd
 ```
 
 Environment variables override: `TAIGA_URL`, `TAIGA_TOKEN`, `TAG_TEAM`, `TAG_CASH`.
+
+## Long-lived token (no login)
+
+Set `TAIGA_APP_TOKEN=<token>` in `~/.mcp-taiga.conf` (mode 600). It is a Taiga application
+token (row in `external_apps_applicationtoken` for your user, application `mcp-taiga`), sent
+as `Authorization: Application <token>`, and does not expire. Without it the CLI falls back
+to the JWT login. A second Taiga: put its `TAIGA_URL` and token in another file and run with
+`MCP_TAIGA_CONF=<path> mcp-taiga ...`.
