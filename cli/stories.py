@@ -465,3 +465,29 @@ def attach_cmd(project, ref, path_or_url, description):
             raise SystemExit(f"File not found: {path_or_url}")
         story.attach(path_or_url, description=description)
         print(f"File attached to #{story.ref}: {path_or_url}")
+
+
+@click.command('search')
+@click.argument('text')
+@click.option('--days', default=60, show_default=True, help='Only stories modified in the last N days.')
+@click.option('--json', 'use_json', is_flag=True)
+def search_cmd(text, days, use_json):
+    """Find stories in every project by text in subject or description (a URL works). One API call."""
+    import datetime
+    api = get_api()
+    since = (datetime.date.today() - datetime.timedelta(days=days)).isoformat()
+    r = api.raw_request.get('/userstories', query={'modified_date__gte': since, 'q': text},
+                            headers={'x-disable-pagination': 'True'})
+    r.raise_for_status()
+    stories = r.json()
+    out = [{
+        'project': s['project_extra_info']['slug'], 'ref': s['ref'], 'subject': s['subject'],
+        'status': s['status_extra_info']['name'], 'is_closed': s.get('is_closed'),
+        'assigned_to': (s.get('assigned_to_extra_info') or {}).get('username'),
+        'modified': s['modified_date'][:10],
+    } for s in stories]
+    if use_json:
+        as_json(out)
+    else:
+        table(['Project', '#', 'Status', 'Assigned', 'Modified', 'Subject'],
+              [(o['project'], o['ref'], o['status'], o['assigned_to'] or '', o['modified'], o['subject'][:60]) for o in out])
