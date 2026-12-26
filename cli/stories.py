@@ -469,14 +469,16 @@ def attach_cmd(project, ref, path_or_url, description):
 
 @click.command('search')
 @click.argument('text')
-@click.option('--days', default=60, show_default=True, help='Only stories modified in the last N days.')
+@click.option('--days', default=None, type=int, help='Only stories modified in the last N days (default: all time).')
 @click.option('--json', 'use_json', is_flag=True)
 def search_cmd(text, days, use_json):
     """Find stories in every project by words in subject or description. For a link, pass the whole URL (a fragment of it does not match). One API call."""
     import datetime
     api = get_api()
-    since = (datetime.date.today() - datetime.timedelta(days=days)).isoformat()
-    r = api.raw_request.get('/userstories', query={'modified_date__gte': since, 'q': text},
+    query = {'q': text}
+    if days:
+        query['modified_date__gte'] = (datetime.date.today() - datetime.timedelta(days=days)).isoformat()
+    r = api.raw_request.get('/userstories', query=query,
                             headers={'x-disable-pagination': 'True'})
     r.raise_for_status()
     stories = r.json()
